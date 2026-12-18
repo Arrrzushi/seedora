@@ -1,0 +1,17 @@
+{
+  "networks": {
+    "testnet": "access.testnet.nodes.onflow.org:9000"
+  },
+  "accounts": {
+    "testnet-account": {
+      "address": "0xd0963316d56da678",
+      "key": {
+        "type": "hex",
+        "index": 0,
+        "signatureAlgorithm": "ECDSA_P256",
+        "hashAlgorithm": "SHA3_256",
+        "privateKey": "$FLOW_PRIVATE_KEY"
+      }
+    }
+  }
+} 
