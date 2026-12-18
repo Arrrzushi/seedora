@@ -1,251 +1,75 @@
-<div align="center">
-
 # Seedora
 
-**An Accelerator that helps developers get initial funding.**
+See what your app is standing on. Seedora draws a lockfile as a living root system, finds the thin roots, and splits a monthly budget between the people behind them.
 
-Seedora is a next-generation platform that empowers developers to protect their intellectual property, showcase their projects, and connect with investors for early-stage funding. By combining blockchain-based IP registration, AI-powered analytics, and seamless GitHub integration, Seedora bridges the gap between innovation and investment.
+![The plant is your app. The roots are the real packages beneath it.](docs/hero.jpg)
 
-<img src="readme-assets/banner.png" alt="Seedora Banner" width="80%" style="border-radius: 12px; margin: 24px 0; box-shadow: 0 2px 8px rgba(0,0,0,0.08);" />
+## What it does
 
-</div>
+- **Reads your lockfile.** Drop in a package-lock.json (v1, v2 or v3), pnpm-lock.yaml (v5, v6 or v9), yarn.lock (classic or berry), or a plain package.json. Workspaces count as part of your app.
+- **Draws what is underneath.** Your app is the plant. Each package is a root, and each stratum of soil is one more step away from your app. Scroll to go down. Point at a root to follow it back up and see why it is there.
+- **Shows who holds it up.** Roots swell with how much of the tree rests on them. They dry out and pinch when few people can publish them or nothing has been released in years.
+- **Splits a budget.** Set a monthly amount and the funded roots turn green, from the deepest one up to the plant. You get the amounts, the reasons and the links to each funding page, as a CSV or a markdown summary.
 
----
+Seedora never moves money. It gives you the list, and you pay each person where they ask to be paid.
 
-## Project Structure
+![Following one package back to the app](docs/route.jpg)
 
-```text
-Seedora-PL-Genesis/
-├── src/
-│   ├── components/      # React UI components (LandingPage, UserProfile, IPRegistration, AuctionSystem, etc.)
-│   ├── contexts/        # React context providers (Auth, etc.)
-│   ├── lib/             # Integrations (supabase, filcdn, etc.)
-│   ├── services/        # Blockchain and backend service logic
-│   ├── data/            # Demo and seed data
-│   ├── constants/       # App-wide constants
-│   ├── config/          # App configuration (wagmi, etc.)
-│   └── types/           # TypeScript type definitions
-├── implementation/
-│   ├── flow-test/       # Flow blockchain contracts, scripts, and transactions (Cadence)
-│   └── nouns/           # Ethereum smart contracts (Nouns-style auction), frontend, and tests
-├── public/              # Static assets and landing page
-├── reference/           # Reference implementation and docs
-├── workflow/            # Workflow and migration scripts
-├── supabase/            # Supabase migrations and SQL
-├── package.json         # Project dependencies and scripts
-└── README.md            # Project documentation (this file)
+![A budget reaching the roots](docs/funding.jpg)
+
+## How the drawing works
+
+The drawing is made from the file, and the same file always grows the same roots.
+
+1. A parser turns the lockfile into one graph, whichever package manager wrote it. The tests install one project with every lockfile format and check that they all give the same tree.
+2. A breadth first walk gives each package its distance from the app and its shortest way there. Every package that depends on it, directly or not, is counted as load.
+3. `src/roots/layout.ts` gives each package a place in the stratum that matches its distance, then grows a strand to it from its parent. A package with many children forks first. Branch widths follow the rule real branches follow, where a limb is as wide as everything it feeds.
+4. The strands become one triangle mesh, drawn with WebGL 2. Growth, the pinching of dry roots and the climb of the green all happen in the shader, so a tree of 1,500 packages moves as easily as one of 30. Laying out 1,465 packages takes about 35 ms on a laptop.
+5. Browsers without WebGL 2 get the same roots in plainer paint on a 2D canvas.
+
+## How the split works
+
+- **Load** is the part of the tree that stops working without a package.
+- **Fragility** joins three public signs from npm: how few accounts can publish it (50%), how long since its last release (35%), and how few downloads it gets (15%). A sign npm gives no answer for is left out, not guessed.
+- **Weight** is the square root of load, times fragility squared. Packages that share a funding page are added together, so one person with forty packages gets one payment.
+- **The split** pays the heaviest first. Nobody gets less than the minimum or more than the limit, and the whole cents always add up to the budget.
+
+The page explains each number in plain words, next to the number.
+
+These signs have limits. One publisher is not proof of trouble, and a quiet package may simply be finished. Treat the result as a list of people to look up.
+
+## Privacy
+
+Your file is read in the browser and never uploaded. If you press **Ask npm**, the package names are sent to registry.npmjs.org and api.npmjs.org. The page says so first, and you can skip it. Answers are kept in IndexedDB on your device for three days. There is no account, no tracking and no server.
+
+The tree you see first is this site's own lockfile. Its npm facts were saved when the sample was built, and the page shows that date.
+
+## Run it
+
+You need Node 22.18 or later. Nothing needs a key.
+
+```bash
+npm install
+npm run dev
 ```
 
----
+Other commands:
 
-## Key Features
+- `npm run build` checks the types and writes the site to `dist`
+- `npm test` runs the tests for the parsers, the graph, the drawing, the npm lookup and the split
+- `npm run lint` runs the linter
+- `npm run samples` refreshes the saved samples from the npm registry. Run it after changing dependencies. A test fails if you forget.
 
-- **IP Protection:** Register your projects as intellectual property on the blockchain for permanent, tamper-proof protection (Flow).
-- **GitHub Integration:** Connect your GitHub repositories to showcase your technical expertise and code quality.
-- **Investment Opportunities:** Discover and invest in innovative projects from talented developers worldwide.
-- **AI-Powered Analytics:** Leverage Machine Callable Programs (MCP) for smart investment decisions and project insights.
-- **Decentralized Storage:** Store project files and videos on Filecoin via FilCDN for secure, censorship-resistant hosting.
-- **Nouns-Style Auctions:** Run Ethereum-based NFT auctions for project fundraising and community engagement.
-- **Dashboards:** Tailored experiences for both developers and investors, including project management, analytics, and investment tracking.
+## Project structure
 
----
+- `src/engine` reads lockfiles, builds the graph, scores fragility, splits the budget and writes the exports. It is plain TypeScript with no browser code.
+- `src/registry` asks npm, politely: a few requests at a time, with retries, waits and a cache
+- `src/roots` lays out and draws the roots, the plant and the soil
+- `src/ui` holds the page, and the controller that ties scrolling to the camera
+- `src/samples` holds the two saved lockfiles: this site today, and its 2025 version
+- `scripts` makes the samples
+- `tests` holds the tests, with real lockfiles from each package manager
 
-## Tech Stack
+## Licence
 
-<div align="center">
-
-| Frontend      | Backend/DB      | Blockchain         | Storage         | AI/Analytics | Integrations           |
-|---------------|-----------------|--------------------|-----------------|--------------|------------------------|
-| React         | Supabase        | Flow (Cadence)     | Filecoin/FilCDN | MCP          | GitHub API             |
-| TypeScript    | Postgres/Auth   | Ethereum (Solidity)|                 |              | WalletConnect, RainbowKit |
-| Vite          | Storage         |                    |                 |              | Ethers.js              |
-| TailwindCSS   |                 |                    |                 |              |                        |
-| Lucide Icons  |                 |                    |                 |              |                        |
-
-</div>
-
----
-
-## Architecture Overview
-
-- **Monorepo** with modular structure for core app, smart contracts, and reference implementations.
-- **Smart Contracts:**
-  - `implementation/flow-test/cadence/contracts` (Flow, Cadence)
-  - `implementation/nouns/contracts` (Ethereum, Solidity)
-- **Supabase** for authentication, user/project data, and storage.
-- **FilCDN** for decentralized file/video storage and streaming.
-- **React Context** for authentication and global state.
-- **Service Layer** for blockchain and storage integrations.
-
----
-
-## Protocols & Integrations
-
-### FLOW
-- **Use:** Blockchain platform for registering and timestamping intellectual property (IP) on-chain.
-- **Implementation:** Cadence smart contracts and scripts for creating immutable records of project IP, providing proof of ownership and registration dates. Interactions are handled via the Flow JS SDK.
-
-### NOUNS
-- **Use:** Ethereum-based auction system for NFTs, inspired by the Nouns DAO model.
-- **Implementation:** Solidity smart contracts (`AuctionHouse.sol`, `TestNFT.sol`) manage NFT minting and time-based auctions. Used for project tokenization, fundraising, and community engagement.
-
-### FILECOIN & FILCDN
-- **Use:** Decentralized storage network (Filecoin) and CDN layer (FilCDN) for secure, persistent storage and fast delivery of project files, videos, and documentation.
-- **Implementation:** Project assets are uploaded to Filecoin via the FilCDN integration, ensuring censorship resistance and long-term availability.
-
-### SUPABASE
-- **Use:** Backend-as-a-Service for authentication, database, and file storage.
-- **Implementation:** Stores all project metadata, images, and user data (except for titles, which are on-chain).
-
-### GITHUB
-- **Use:** OAuth authentication and repository integration.
-- **Implementation:** Users can link their GitHub accounts, display repositories, and connect code to registered projects.
-
-### MCP (Machine Callable Programs)
-- **Use:** AI-powered analytics and investment insights.
-- **Implementation:** Provides smart recommendations, risk assessments, and investment signals to both developers and investors.
-
----
-
-## AI Escrow System
-
-Seedora features an innovative AI-powered escrow system that automates milestone-based payments, builds trust between developers and investors, and ensures transparent project delivery.
-
-**Path:**
-- Solidity/Ethereum implementation: `src/components/EscrowComponent.tsx`, `src/constants/escrow.ts`, and related smart contract logic in `implementation/nouns/contracts/`
-- Service logic: `src/services/`
-
-### Key Features
-- **Milestone-Based Funding:** Investments are held in escrow and released as developers complete predefined milestones.
-- **AI-Powered Verification:** Machine Callable Programs (MCP) analyze code commits, project updates, and deliverables (via GitHub and Supabase integration).
-- **Automated & Transparent:** Real-time escrow status and milestone progress are visible in the Seedora dashboard. All actions are recorded on-chain and in Supabase.
-- **Dispute Resolution:** AI provides initial assessments for disputes, with escalation to community/admin if needed.
-- **Audit Trail:** Every action is logged for transparency and accountability.
-
-### Example Workflow
-```text
-Investor funds a project → Funds locked in escrow smart contract.
-Developer completes milestone → AI verifies via code analysis and project data.
-If approved, funds for that milestone are released automatically.
-If not, AI flags for review and both parties are notified.
-```
-
-### Integration Tracks
-- **Frontend:** `src/components/EscrowComponent.tsx` (UI for escrow status, milestone progress, and actions)
-- **Backend/Smart Contracts:** `implementation/nouns/contracts/` (Solidity escrow logic)
-- **Constants/Config:** `src/constants/escrow.ts` (escrow contract addresses and config)
-- **Service Layer:** `src/services/` (blockchain and AI/MCP integration)
-- **Supabase:** Used for storing off-chain metadata, milestone details, and audit logs
-- **AI/MCP:** Automated milestone verification and dispute flagging
-
-This system ensures trustless, milestone-based payments and leverages AI for unbiased, automated project delivery verification.
-
----
-
-## Smart Contracts
-
-### Flow (Cadence)
-- **Location:** `implementation/flow-test/cadence/contracts`
-- **Purpose:** IP registration, project management, and on-chain title storage.
-
-### Ethereum (Solidity, Nouns Auction)
-- **Location:** `implementation/nouns/contracts`
-- **TestNFT Contract** (Deployed at `0x5FbDB2315678afecb367f032d93F642f64180aa3`)
-  - Basic NFT implementation for testing
-  - Supports minting and approval operations
-- **AuctionHouse Contract** (Deployed at `0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512`)
-  - Handles NFT auctions in Nouns style
-  - Features:
-    - Create auctions with reserve prices
-    - Place bids with ETH
-    - Automatic auction settlement
-    - Time-based auction mechanics
-
----
-
-## Screenshots
-
-<div align="center">
-
-### Nouns Auction Contract Deployment (Ethereum)
-<img src="readme-assets/nouns-auction-deploy.png" alt="Nouns Auction Contract Deployment" width="80%" style="border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 12px;" />
-<p style="color: #6b7280; font-size: 1rem; margin-top: 0.5em;">
-Terminal output showing <b>successful deployment</b> of the <b>TestNFT</b> and <b>AuctionHouse</b> contracts on a local Ethereum (Hardhat) network, including contract addresses and transaction details.
-</p>
-
----
-
-### Flow Contract Deployment
-<img src="readme-assets/flow-contract-deploy.png" alt="Flow Contract Deployment" width="80%" style="border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 12px;" />
-<p style="color: #6b7280; font-size: 1rem; margin-top: 0.5em;">
-Visual Studio Code with Cadence contract code and terminal output showing <b>successful deployment</b> of multiple contracts (including <b>IPRegistration</b>) to the Flow emulator, confirming all contracts deployed successfully.
-</p>
-
-</div>
-
----
-
-## Local Development
-
-### Prerequisites
-
-- Node.js (v18+ recommended)
-- npm or yarn
-- Git
-
-### Setup
-
-1. **Clone the repo:**
-   ```bash
-   git clone https://github.com/Arrrzushi/seedora.git
-   cd Seedora
-   ```
-2. **Install dependencies:**
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-3. **Configure environment variables:**
-   - Copy `.env.example` to `.env` and fill in:
-     - `VITE_SUPABASE_URL`
-     - `VITE_SUPABASE_ANON_KEY`
-     - (Optional) FilCDN, Flow, and other API keys as needed
-4. **Run the app:**
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-5. **Build for production:**
-   ```bash
-   npm run build
-   # or
-   yarn build
-   ```
-
----
-
-## Further Documentation
-
-- See the `reference/` and `workflow/` directories for migration guides, SQL, and advanced setup.
-- Smart contract details and deployment scripts are in `implementation/flow-test` and `implementation/nouns`.
-
----
-
-## Acknowledgments
-
-- Nouns DAO for auction inspiration
-- Supabase, Filecoin, Flow, and GitHub for their open platforms
-- All contributors and testers
-
----
-
-<div align="center">
-  <p>Built with soo muchhh ❤️ by the Seedora team</p>
-  <p>
-    <a href="seedora-ruddy.vercel.app">Website</a> •
-    <a href="https://www.youtube.com/watch?v=4gktXXOVRQI">Demo</a> •
-    <a href="https://github.com/Arrrzushi/seedora">GitHub</a> 
-  </p>
-</div>
+MIT. See [LICENSE](LICENSE). The typefaces Winky Rough and Hanken Grotesk are under the SIL Open Font License, with their licence texts in `src/fonts`.
